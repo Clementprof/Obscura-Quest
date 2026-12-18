@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>OBSCURA QUEST — History Odyssey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Fullscreen 16:9 HD-2D Living World Canvas -->
+    <canvas id="world-canvas" width="1280" height="720"></canvas>
+
+    <!-- Missing Asset Diagnostic Banner (Hidden unless an asset fails to load) -->
+    <div id="asset-warning" class="hidden" role="alert"></div>
+
+    <!-- Top Compact Glass HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="portrait-frame">
+          <canvas id="portrait-canvas" width="64" height="64"></canvas>
+        </div>
+        <div class="vital-stack">
+          <div id="hearts-row" class="hearts-row" aria-label="Health"></div>
+          <div id="stop-label" class="stop-label">STOP 1 · VILLAGE SQUARE</div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="progress-pips" class="progress-pips" aria-label="Journey Progress"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="score-pill">
+          <span class="score-cap">SCORE</span>
+          <span id="score-val" class="score-num">0</span>
+        </div>
+        <button id="btn-sfx" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-custom-open" class="icon-btn" title="Custom Prompts" aria-label="Custom Prompts">＋</button>
+      </div>
+    </header>
+
+    <!-- Floating Question Prompt Card (Compact Top-Center) -->
+    <section id="prompt-wrap" class="prompt-wrap hidden">
+      <div class="prompt-card">
+        <div class="prompt-meta">
+          <span id="prompt-era" class="era-badge">WORLD HISTORY</span>
+          <span id="rival-badge" class="rival-badge">VS. VILLAGE MILITIA</span>
+        </div>
+        <h2 id="prompt-text" class="prompt-text">Name an emperor of the Byzantine Empire</h2>
+        <div id="prompt-sub" class="prompt-sub">Aim for the rarest valid answer — avoid obvious traps!</div>
+      </div>
+    </section>
+
+    <!-- Floating Result / Deep Cut Reveal Banner -->
+    <section id="result-wrap" class="result-wrap hidden">
+      <div id="result-card" class="result-card">
+        <div class="result-top">
+          <span id="result-tier" class="tier-pill">DEEP CUT</span>
+          <span id="result-pts" class="result-pts">+100 PTS</span>
+        </div>
+        <div id="result-headline" class="result-headline">You felled the Village Militia!</div>
+        <div id="result-detail" class="result-detail">Heraclius — 1 in 1,000,000 scholar pick</div>
+        <div id="deep-cuts-box" class="deep-cuts-box">
+          <span class="dc-label">DEEP CUTS:</span>
+          <span id="deep-cuts-list" class="dc-list"></span>
+        </div>
+        <button id="btn-continue" class="primary-btn small-btn">MARCH ONWARD →</button>
+      </div>
+    </section>
+
+    <!-- Floating Bottom Answer Input Bar + 25s Timer Ring -->
+    <footer id="input-wrap" class="input-wrap hidden">
+      <form id="answer-form" class="answer-bar" autocomplete="off">
+        <div class="timer-ring-wrap" aria-label="Time Remaining">
+          <svg class="timer-svg" viewBox="0 0 44 44">
+            <circle class="timer-bg" cx="22" cy="22" r="18"></circle>
+            <circle id="timer-arc" class="timer-arc" cx="22" cy="22" r="18"></circle>
+          </svg>
+          <span id="timer-num" class="timer-num">25</span>
+        </div>
+        <input
+          id="answer-input"
+          class="answer-input"
+          type="text"
+          placeholder="Type a rare historical answer..."
+          autocapitalize="words"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="send"
+        />
+        <button id="btn-submit" type="submit" class="submit-btn">STRIKE</button>
+      </form>
+    </footer>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay" class="modal-overlay">
+      <div class="glass-card title-card">
+        <div class="kicker">7-STOP HISTORY ODYSSEY</div>
+        <h1 class="game-title">OBSCURA QUEST</h1>
+        <p class="title-desc">
+          March from the Village Square to the Grand Castle. Defeat 7 challengers by naming the
+          <strong>rarest valid historical answer</strong> — obvious guesses deal weak hits, traps stumble,
+          and <strong>100-pt Deep Cuts</strong> unleash legendary finishers.
+        </p>
+
+        <div class="mode-row">
+          <button id="btn-play-daily" class="primary-btn">⚔️ DAILY ODYSSEY</button>
+          <button id="btn-play-random" class="secondary-btn">🎲 RANDOM RUN</button>
+        </div>
+
+        <div class="title-footer">
+          <span id="best-score-label">BEST RUN: 0 / 700</span>
+          <button id="btn-title-custom" class="link-btn">+ Custom Prompts</button>
+        </div>
+
+        <div id="loading-bar-wrap" class="loading-wrap">
+          <div class="loading-track"><div id="loading-fill" class="loading-fill"></div></div>
+          <span id="loading-text" class="loading-text">Loading world art...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Game Over Summary Overlay -->
+    <div id="summary-overlay" class="modal-overlay hidden">
+      <div class="glass-card summary-card">
+        <div id="summary-kicker" class="kicker">ODYSSEY COMPLETE</div>
+        <h2 id="summary-title" class="summary-title">CHAMPION OF HISTORY</h2>
+        <div class="summary-score-big">
+          <span id="summary-score">0</span>
+          <span class="summary-max">/ 700</span>
+        </div>
+        <div id="summary-rank" class="summary-rank">ROYAL ARCHIVIST</div>
+
+        <div id="summary-list" class="summary-list"></div>
+
+        <div class="summary-actions">
+          <button id="btn-share" class="primary-btn">📋 COPY JOURNEY CARD</button>
+          <button id="btn-replay" class="secondary-btn">↻ NEW JOURNEY</button>
+        </div>
+        <div id="copy-toast" class="copy-toast hidden">Copied to clipboard!</div>
+      </div>
+    </div>
+
+    <!-- Custom Prompt Builder Modal -->
+    <div id="custom-overlay" class="modal-overlay hidden">
+      <div class="glass-card custom-card">
+        <div class="custom-header">
+          <h3>Custom History Prompt</h3>
+          <button id="btn-custom-close" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+        <p class="custom-hint">Add your own prompt to play in Random Runs (saved on this device).</p>
+        <form id="custom-form" class="custom-form">
+          <label>
+            Prompt Question
+            <input id="c-prompt" type="text" placeholder="e.g., Name a Roman Emperor" required />
+          </label>
+          <label>
+            Category / Era Tag
+            <input id="c-era" type="text" placeholder="e.g., ANCIENT ROME" value="CUSTOM HISTORY" />
+          </label>
+          <label>
+            Common Answers (comma-separated · 15 pts)
+            <input id="c-common" type="text" placeholder="Augustus, Nero, Constantine" required />
+          </label>
+          <label>
+            Too Clever Traps (comma-separated · 15 pts)
+            <input id="c-trap" type="text" placeholder="Caligula, Marcus Aurelius" />
+          </label>
+          <label>
+            Scholar / Rare Answers (comma-separated · 60–80 pts)
+            <input id="c-rare" type="text" placeholder="Trajan, Hadrian, Diocletian, Vespasian" required />
+          </label>
+          <label>
+            Deep Cut Answers (comma-separated · 100 pts)
+            <input id="c-deep" type="text" placeholder="Pertinax, Pupienus, Majorian, Gallienus" required />
+          </label>
+          <div class="custom-btn-row">
+            <button type="submit" class="primary-btn small-btn">SAVE PROMPT</button>
+            <button type="button" id="btn-custom-clear" class="secondary-btn small-btn">CLEAR SAVED</button>
+          </div>
+        </form>
+        <div id="custom-count" class="custom-count">0 custom prompts saved</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
